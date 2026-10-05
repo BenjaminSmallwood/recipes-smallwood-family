@@ -2,6 +2,7 @@
 import { getCollection } from "astro:content";
 import RecipeLayout from "../layouts/RecipeLayout.astro";
 import ImagePlaceholder from "../components/ImagePlaceholder.astro";
+import { formatTime } from "../lib/recipe";
 
 const recipes = await getCollection("recipes");
 const sorted = recipes.sort((a, b) => a.data.title.localeCompare(b.data.title));
@@ -46,10 +47,10 @@ const sorted = recipes.sort((a, b) => a.data.title.localeCompare(b.data.title));
             </h2>
             <div class="flex flex-wrap gap-3 text-xs text-gray-500 dark:text-gray-400">
               {recipe.data.prepTime && (
-                <span>Prep: {recipe.data.prepTime}m</span>
+                <span>Prep: {formatTime(recipe.data.prepTime)}</span>
               )}
               {recipe.data.cookTime && (
-                <span>Cook: {recipe.data.cookTime}m</span>
+                <span>Cook: {formatTime(recipe.data.cookTime)}</span>
               )}
               <span>Serves {recipe.data.servings}</span>
             </div>

@@ -13,8 +13,8 @@ content:
       - { name: title, label: Title, type: string, required: true }
       - { name: category, label: Category, type: string, required: true }
       - { name: image, label: Image, type: image }
-      - { name: cookTime, label: Cook Time, type: string }
-      - { name: prepTime, label: Prep Time, type: string }
+      - { name: cookTime, label: Cook Time, type: string, description: "Minutes as a number (e.g. 25, 15-18, 120), or in words (e.g. 8 hours)" }
+      - { name: prepTime, label: Prep Time, type: string, description: "Minutes as a number (e.g. 25, 15-18, 120), or in words (e.g. 8 hours)" }
       - { name: servings, label: Servings, type: number, required: true }
       - { name: tags, label: Tags, type: string, list: true }
       - { name: description, label: Description / Notes, type: text, description: "Optional story or notes about the recipe. Shown under the photo; leave a blank line between paragraphs." }

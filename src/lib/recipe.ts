@@ -192,7 +192,16 @@ export function parseSteps(body: string, ingredients: Ingredient[], refClass = "
   return steps;
 }
 
-// "15" -> "15 min"; anything with words is left alone
+// Times are entered as minutes ("15", "15-18") or in words ("8 hours").
+// "15" -> "15 min", "15-18" -> "15-18 min", "90" -> "1 hr 30 min"; words are left alone
 export function formatTime(time: string): string {
-  return /^\d+$/.test(time.trim()) ? `${time.trim()} min` : time;
+  const t = time.trim();
+  if (/^\d+\s*[-–]\s*\d+$/.test(t)) return `${t} min`;
+  if (!/^\d+$/.test(t)) return t;
+
+  const minutes = Number(t);
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours} hr ${rest} min` : `${hours} hr`;
 }
