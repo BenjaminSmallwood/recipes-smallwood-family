@@ -1,4 +1,6 @@
 ---
+import { groupsFor, sortGroups } from "../lib/groups";
+
 interface Recipe {
   id: string;
   data: {
@@ -16,8 +18,6 @@ interface Props {
 const { recipes } = Astro.props;
 
 // A recipe appears under its category and under each of its tags
-const groupsFor = (recipe: Recipe) => [...new Set([recipe.data.category, ...(recipe.data.tags ?? [])])];
-
 const grouped = recipes.reduce(
   (acc, recipe) => {
     for (const group of groupsFor(recipe)) {
@@ -29,13 +29,7 @@ const grouped = recipes.reduce(
   {} as Record<string, Recipe[]>
 );
 
-// Meal types and Family first, then the rest, then seasons in calendar order; anything new goes alphabetically after
-const GROUP_ORDER = ["Dinner", "Dessert", "Family", "Quick", "Cozy", "Spring", "Summer", "Fall", "Winter"];
-const rank = (group: string) => {
-  const i = GROUP_ORDER.indexOf(group);
-  return i === -1 ? GROUP_ORDER.length : i;
-};
-const categories = Object.keys(grouped).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+const categories = sortGroups(Object.keys(grouped));
 ---
 
 <nav

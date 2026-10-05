@@ -81,10 +81,20 @@ import { AISLES } from "../lib/shopping";
       </details>
     </div>
 
-    <footer class="border-t border-border px-4 py-3 dark:border-border-dark">
+    <footer class="flex gap-2 border-t border-border px-4 py-3 dark:border-border-dark">
+      <!-- Opens the share sheet (e.g. to send to Notes); copies the list where sharing isn't available -->
+      <button
+        id="shopping-share"
+        class="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white hover:bg-primary-dark disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-primary"
+      >
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v12m0-12L8 7m4-4l4 4M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6" />
+        </svg>
+        <span id="shopping-share-label">Share list</span>
+      </button>
       <button
         id="shopping-clear"
-        class="w-full rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-gray-100 dark:border-border-dark dark:hover:bg-gray-800"
+        class="flex-1 rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-gray-100 dark:border-border-dark dark:hover:bg-gray-800"
       >
         Clear list
       </button>

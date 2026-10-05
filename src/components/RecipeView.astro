@@ -1,7 +1,7 @@
 ---
 import RecipeCard from "./RecipeCard.astro";
 import ImagePlaceholder from "./ImagePlaceholder.astro";
-import { formatQuantity, formatTime, parseSteps } from "../lib/recipe";
+import { formatQuantity, formatTime, linkTimers, parseSteps } from "../lib/recipe";
 import type { RecipeIngredient } from "../lib/ingredients";
 
 interface Props {
@@ -33,7 +33,7 @@ const shoppingData = JSON.stringify({
 }).replace(/</g, "\\u003c");
 ---
 
-<article id="recipe-view" class="max-w-3xl mx-auto" data-base-servings={servings}>
+<article id="recipe-view" class="max-w-3xl mx-auto" data-slug={slug} data-base-servings={servings}>
   <div class="mb-4 flex flex-col-reverse gap-3 md:flex-row md:items-start md:justify-between md:gap-4 print:hidden">
     <h1 class="text-3xl font-bold">{title}</h1>
     <div class="flex shrink-0 flex-wrap justify-end gap-2 self-end md:self-auto">
@@ -110,32 +110,46 @@ const shoppingData = JSON.stringify({
     )}
   </div>
 
-  <!-- Multiplier -->
-  <div class="mb-6 flex items-center gap-3 print:hidden rounded-lg border border-border px-4 py-3 dark:border-border-dark">
-    <span class="text-sm font-medium">Multiply:</span>
-    <div class="flex items-center gap-1">
-      <button
-        id="multiplier-decrease"
-        class="rounded-md border border-border px-2 py-0.5 text-lg font-bold hover:bg-gray-100 dark:border-border-dark dark:hover:bg-gray-800"
-        aria-label="Decrease multiplier"
-      >−</button>
-      <span id="multiplier-display" class="w-16 text-center text-sm font-semibold text-primary">×1</span>
-      <button
-        id="multiplier-increase"
-        class="rounded-md border border-border px-2 py-0.5 text-lg font-bold hover:bg-gray-100 dark:border-border-dark dark:hover:bg-gray-800"
-        aria-label="Increase multiplier"
-      >+</button>
+  <!-- Multiplier. The units toggle hugs the right only when the whole bar fits on one line;
+       when the bar is narrower everything flows from the left, so the toggle wraps to the left. -->
+  <div class="@container mb-6 print:hidden rounded-lg border border-border px-4 py-3 dark:border-border-dark">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span class="text-sm font-medium">Multiply:</span>
+      <div class="flex items-center gap-1">
+        <button
+          id="multiplier-decrease"
+          class="rounded-md border border-border px-2 py-0.5 text-lg font-bold hover:bg-gray-100 dark:border-border-dark dark:hover:bg-gray-800"
+          aria-label="Decrease multiplier"
+        >−</button>
+        <span id="multiplier-display" class="w-16 text-center text-sm font-semibold text-primary">×1</span>
+        <button
+          id="multiplier-increase"
+          class="rounded-md border border-border px-2 py-0.5 text-lg font-bold hover:bg-gray-100 dark:border-border-dark dark:hover:bg-gray-800"
+          aria-label="Increase multiplier"
+        >+</button>
+      </div>
+      <span class="text-xs text-gray-500">Serves {servings} per batch</span>
+      <div id="units-toggle" class="flex items-center border border-border p-0.5 text-xs font-medium @[32rem]:ml-auto dark:border-border-dark" role="group" aria-label="Units">
+        <button type="button" data-units="us" aria-pressed="true" class="px-2 py-1 aria-pressed:bg-primary aria-pressed:text-white">US</button>
+        <button type="button" data-units="metric" aria-pressed="false" class="px-2 py-1 aria-pressed:bg-primary aria-pressed:text-white">Metric</button>
+      </div>
     </div>
-    <span class="text-xs text-gray-500">Serves {servings} per batch</span>
   </div>
 
-  <!-- Ingredients -->
+  <!-- Ingredients and steps can be tapped to check them off while cooking (app.js) -->
   <div class="mb-8 print:hidden">
-    <h2 class="text-xl font-bold mb-3">Ingredients</h2>
+    <div class="mb-3 flex items-baseline justify-between gap-3">
+      <h2 class="text-xl font-bold">Ingredients</h2>
+      <p class="text-xs text-gray-500 dark:text-gray-400">
+        Tap to check off as you cook
+        <button type="button" id="cook-reset" class="ml-2 font-medium text-primary hover:underline" hidden>Reset</button>
+      </p>
+    </div>
     <ul class="space-y-2">
-      {ingredients.map((ing) => (
+      {ingredients.map((ing, i) => (
         <li
-          class="ingredient-item flex items-baseline gap-2 rounded px-2 py-1 hover:bg-gray-50 dark:hover:bg-gray-800/50"
+          data-check={`i${i}`}
+          class="ingredient-item flex cursor-pointer items-baseline gap-2 rounded px-2 py-1 hover:bg-gray-50 dark:hover:bg-gray-800/50"
           data-base-qty={ing.quantity}
           data-unit={ing.unit}
           data-name={ing.name}
@@ -153,7 +167,9 @@ const shoppingData = JSON.stringify({
   <div class="mb-8 print:hidden">
     <h2 class="text-xl font-bold mb-3">Instructions</h2>
     <ol class="instructions-body space-y-3 list-decimal list-inside">
-      {steps.map((step) => <li class="leading-relaxed" set:html={step} />)}
+      {steps.map((step, i) => (
+        <li data-check={`s${i}`} class="cursor-pointer rounded px-2 py-1 leading-relaxed hover:bg-gray-50 dark:hover:bg-gray-800/50" set:html={linkTimers(step, `Step ${i + 1}`)} />
+      ))}
     </ol>
   </div>
 

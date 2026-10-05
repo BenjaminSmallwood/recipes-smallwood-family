@@ -134,6 +134,7 @@ export function renderShoppingList() {
   const count = document.getElementById("shopping-count");
   count.textContent = toBuy.length;
   count.hidden = !hasList;
+  document.getElementById("shopping-share").disabled = !toBuy.length;
 
   const recipeChips = document.getElementById("shopping-recipes");
   recipeChips.hidden = !recipes.length;
@@ -205,6 +206,37 @@ export function updateShoppingButton() {
   button.classList.add(...(removes ? REMOVE_CLASSES : ADD_CLASSES));
 }
 
+// What's still to buy as plain text, one item per line in aisle order. Plain lines (no
+// headings or bullets) so Notes can turn them all into a checklist in one go.
+function listText() {
+  const state = load();
+  const lines = buildShoppingList(Object.values(state.recipes), state.custom);
+  const toBuy = lines.filter((line) => !line.onHand && state.checked[line.key] !== line.amount);
+  return ["Shopping list", "", ...toBuy.map((line) => (line.amount ? `${line.name} (${line.amount})` : line.name))].join("\n");
+}
+
+async function shareList() {
+  const text = listText();
+  const label = document.getElementById("shopping-share-label");
+  const flash = (message) => {
+    label.textContent = message;
+    setTimeout(() => (label.textContent = "Share list"), 2000);
+  };
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: "Shopping list", text });
+    } catch (e) {} // closing the share sheet without picking anything lands here
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    flash("Copied!");
+  } catch (e) {
+    flash("Couldn't copy");
+  }
+}
+
 function initPanelEvents() {
   const root = document.getElementById("shopping-list");
   // The panel is kept across page navigations (transition:persist), so only bind once
@@ -249,6 +281,8 @@ function initPanelEvents() {
       setCollapsed(true);
     } else if (e.target.closest("#shopping-open")) {
       setCollapsed(false);
+    } else if (e.target.closest("#shopping-share")) {
+      shareList();
     } else if (e.target.closest("#shopping-clear")) {
       if (confirm("Clear the whole shopping list?")) {
         save({ recipes: {}, custom: [], checked: {} });

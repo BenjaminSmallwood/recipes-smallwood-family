@@ -3,9 +3,11 @@ import { getCollection } from "astro:content";
 import RecipeLayout from "../layouts/RecipeLayout.astro";
 import ImagePlaceholder from "../components/ImagePlaceholder.astro";
 import { formatTime } from "../lib/recipe";
+import { groupsFor, sortGroups } from "../lib/groups";
 
 const recipes = await getCollection("recipes");
 const sorted = recipes.sort((a, b) => a.data.title.localeCompare(b.data.title));
+const groups = sortGroups(sorted.flatMap(groupsFor));
 ---
 
 <RecipeLayout title="Smallwood Family Recipes">
@@ -17,12 +19,27 @@ const sorted = recipes.sort((a, b) => a.data.title.localeCompare(b.data.title));
       </p>
     </header>
 
+    <!-- Tap a group to show only its recipes; tap it again to show everything (app.js) -->
+    <div id="grid-filters" class="mb-6 flex flex-wrap justify-center gap-2" role="group" aria-label="Filter recipes">
+      {groups.map((group) => (
+        <button
+          type="button"
+          data-group={group.toLowerCase()}
+          aria-pressed="false"
+          class="border border-border px-3 py-1 text-sm font-medium hover:bg-gray-100 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-white dark:border-border-dark dark:hover:bg-gray-800 dark:aria-pressed:border-primary aria-pressed:hover:bg-primary-dark dark:aria-pressed:hover:bg-primary-dark"
+        >
+          {group}
+        </button>
+      ))}
+    </div>
+
     <div class="recipe-grid grid gap-6">
       {sorted.map((recipe) => (
         <a
           href={`/recipes/${recipe.id}`}
           data-title={recipe.data.title.toLowerCase()}
-          data-category={[recipe.data.category, ...(recipe.data.tags ?? [])].join(" ").toLowerCase()}
+          data-category={groupsFor(recipe).join(" ").toLowerCase()}
+          data-groups={groupsFor(recipe).join("|").toLowerCase()}
           data-ingredients={recipe.data.ingredients.map((ing) => ing.item).join("|")}
           class="recipe-card group block overflow-hidden rounded-xl border border-border bg-surface dark:bg-surface-dark shadow-sm transition-all hover:-translate-y-1 hover:shadow-md dark:border-border-dark"
         >

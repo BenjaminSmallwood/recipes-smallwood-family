@@ -44,6 +44,27 @@ export function formatAmount(ing: Ingredient): string {
   return `${formatQuantity(ing.quantity)}${ing.unit ? " " + ing.unit : ""}`;
 }
 
+// ── US ↔ metric ──
+// Cups, ounces and pounds convert; spoons stay as they are since metric kitchens use them too.
+// Ounces are treated as weight (cans and packages are labeled that way).
+export type UnitSystem = "us" | "metric";
+
+const METRIC: Record<string, { factor: number; unit: string; large: string }> = {
+  cup: { factor: 236.6, unit: "ml", large: "L" },
+  ounce: { factor: 28.35, unit: "g", large: "kg" },
+  pound: { factor: 453.6, unit: "g", large: "kg" },
+};
+
+export function formatAmountIn(qty: number, unit: string, system: UnitSystem): string {
+  const metric = system === "metric" ? METRIC[normalizeUnit(unit || "")] : undefined;
+  if (!metric) return `${formatQuantity(qty)}${unit ? " " + unit : ""}`;
+
+  const value = qty * metric.factor;
+  if (value >= 1000) return `${Number((value / 1000).toFixed(2))} ${metric.large}`;
+  // Round to what you'd actually measure: whole numbers when small, otherwise the nearest 5
+  return `${value < 20 ? Math.round(value) : Math.round(value / 5) * 5} ${metric.unit}`;
+}
+
 // ── Ingredient placeholders in steps ──
 // {Name}            full amount, or what's left after any portions below
 // {Name 1/3}        a portion of the total (also ½, 50%, half, third, quarter)
@@ -204,4 +225,36 @@ export function formatTime(time: string): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   return rest ? `${hours} hr ${rest} min` : `${hours} hr`;
+}
+
+// ── Step timers ──
+// Turns durations in a step ("20 minutes", "5 to 6 min.", "2 ½ to 3 hours") into buttons
+// that start a timer (scripts/timers.js). Ranges start a timer for the shorter time.
+const NUMBER = String.raw`\d+(?:\s*[½¼¾⅓⅔]|\s+\d+\/\d+)?|\d+\/\d+|[½¼¾⅓⅔]`;
+const DURATION = new RegExp(
+  String.raw`(${NUMBER})(?:\s*(?:to|-|–)\s*(?:${NUMBER}))?\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?)(?![a-z])(?:(?<=secs?|mins?|hrs?)\.)?`,
+  "gi"
+);
+const UNIT_SECONDS: Record<string, number> = { s: 1, m: 60, h: 3600 };
+
+function durationValue(text: string): number {
+  let t = text.trim();
+  for (const [symbol, frac] of Object.entries(UNICODE_FRACTIONS)) t = t.replace(symbol, ` ${frac}`);
+  return parseNumber(t.replace(/\s+/g, " ").trim()) ?? 0;
+}
+
+export function linkTimers(html: string, label: string): string {
+  // Only touch text between tags, never attributes or markup
+  return html
+    .split(/(<[^>]+>)/)
+    .map((part) =>
+      part.startsWith("<")
+        ? part
+        : part.replace(DURATION, (match, first: string, unit: string) => {
+            const seconds = Math.round(durationValue(first) * UNIT_SECONDS[unit[0].toLowerCase()]);
+            if (!seconds) return match;
+            return `<button type="button" class="step-timer" data-seconds="${seconds}" data-label="${label}" title="Start a timer">${match}</button>`;
+          })
+    )
+    .join("");
 }

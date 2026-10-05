@@ -22,6 +22,26 @@
   grid-template-columns: repeat(auto-fill, minmax(max(min(240px, 100%), calc((100% - 6rem) / 5)), 1fr));
 }
 
+/* Durations in recipe steps: tap to start a timer (scripts/timers.js) */
+.step-timer {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline dotted var(--color-primary) 2px;
+  text-underline-offset: 3px;
+}
+.step-timer::before {
+  content: "⏱\FE0E";
+  margin-right: 0.2em;
+  color: var(--color-primary);
+}
+
+/* Ingredients and steps checked off while cooking */
+[data-check].is-done {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
 /* Square corners everywhere (overrides all rounded-* utilities) */
 *,
 *::before,

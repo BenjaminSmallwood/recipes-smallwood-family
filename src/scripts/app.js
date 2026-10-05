@@ -1,5 +1,6 @@
-import { formatQuantity } from "../lib/recipe";
+import { formatAmountIn } from "../lib/recipe";
 import { initShoppingList, updateShoppingButton } from "./shopping-list.js";
+import { initTimers } from "./timers.js";
 
 // ── Sidebar Toggle (mobile) ──
 function initSidebarToggle() {
@@ -87,16 +88,37 @@ function filterRecipes(query) {
   const sidebarEmpty = document.getElementById("search-empty");
   if (sidebarEmpty) sidebarEmpty.hidden = [...categories].some((cat) => cat.style.display !== "none");
 
-  // Home page grid (only present on the index page)
+  // Home page grid (only present on the index page), also narrowed by the filter buttons
   const cards = document.querySelectorAll(".recipe-card");
   let anyCard = false;
   cards.forEach((card) => {
-    const { match } = matchRecipe(card, words);
+    const inGroup = !activeGroup || (card.dataset.groups || "").split("|").includes(activeGroup);
+    const match = inGroup && matchRecipe(card, words).match;
     card.hidden = !match;
     if (match) anyCard = true;
   });
   const gridEmpty = document.getElementById("grid-empty");
   if (gridEmpty) gridEmpty.hidden = anyCard || !cards.length;
+}
+
+// ── Grid Filter Buttons ──
+// One group at a time: tapping a button shows only that group, tapping it again clears it
+let activeGroup = null;
+
+function initGridFilters() {
+  const bar = document.getElementById("grid-filters");
+  activeGroup = null;
+  if (!bar) return;
+
+  bar.addEventListener("click", (e) => {
+    const button = e.target.closest("[data-group]");
+    if (!button) return;
+    activeGroup = activeGroup === button.dataset.group ? null : button.dataset.group;
+    bar.querySelectorAll("[data-group]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.group === activeGroup));
+    });
+    filterRecipes(document.getElementById("recipe-search")?.value || "");
+  });
 }
 
 function initSearch() {
@@ -122,26 +144,22 @@ function initScaling() {
   if (!display) return;
 
   let multiplier = 1;
+  let units = getUnits();
 
   function updateScale() {
     display.textContent = `×${multiplier}`;
     view.dataset.multiplier = multiplier;
 
     document.querySelectorAll(".ingredient-item").forEach((item) => {
-      const baseQty = Number(item.dataset.baseQty);
-      const unit = item.dataset.unit || "";
-      const scaled = baseQty * multiplier;
+      const scaled = Number(item.dataset.baseQty) * multiplier;
       const qtyEl = item.querySelector(".ingredient-qty");
-      if (qtyEl) {
-        qtyEl.textContent = formatQuantity(scaled) + (unit ? ` ${unit}` : "");
-      }
+      if (qtyEl) qtyEl.textContent = formatAmountIn(scaled, item.dataset.unit || "", units);
     });
 
     // Each placeholder carries its own portion of the ingredient in data-qty
     document.querySelectorAll(".ingredient-ref[data-qty]").forEach((span) => {
-      const unit = span.dataset.unit || "";
       const scaled = Number(span.dataset.qty) * multiplier;
-      span.textContent = `${formatQuantity(scaled)}${unit ? " " + unit : ""} ${span.dataset.ingredient}`;
+      span.textContent = `${formatAmountIn(scaled, span.dataset.unit || "", units)} ${span.dataset.ingredient}`;
     });
 
     document.querySelectorAll("[data-base-servings-display]").forEach((el) => {
@@ -168,6 +186,72 @@ function initScaling() {
       updateScale();
     });
   }
+
+  // US / Metric toggle; the choice is remembered for every recipe
+  const unitsToggle = document.getElementById("units-toggle");
+  function showUnits() {
+    unitsToggle?.querySelectorAll("[data-units]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.units === units));
+    });
+  }
+  unitsToggle?.addEventListener("click", (e) => {
+    const button = e.target.closest("[data-units]");
+    if (!button) return;
+    units = button.dataset.units;
+    try { localStorage.setItem("units", units); } catch (e) {}
+    showUnits();
+    updateScale();
+  });
+  showUnits();
+  // The page is rendered in US units; switch over if metric was chosen before
+  if (units === "metric") updateScale();
+}
+
+function getUnits() {
+  try { return localStorage.getItem("units") === "metric" ? "metric" : "us"; } catch (e) { return "us"; }
+}
+
+// ── Cook Mode ──
+// Tap an ingredient or step to check it off. Kept for the browser tab's session,
+// so it survives moving between pages but not closing the tab.
+function initCookMode() {
+  const view = document.getElementById("recipe-view");
+  if (!view) return;
+  const key = `cooking:${view.dataset.slug}`;
+  const reset = document.getElementById("cook-reset");
+
+  let done = new Set();
+  try { done = new Set(JSON.parse(sessionStorage.getItem(key)) || []); } catch (e) {}
+
+  function show() {
+    view.querySelectorAll("[data-check]").forEach((el) => el.classList.toggle("is-done", done.has(el.dataset.check)));
+    if (reset) reset.hidden = !done.size;
+  }
+
+  function save() {
+    try {
+      if (done.size) sessionStorage.setItem(key, JSON.stringify([...done]));
+      else sessionStorage.removeItem(key);
+    } catch (e) {}
+  }
+
+  view.addEventListener("click", (e) => {
+    // Timers, links and other buttons inside a step do their own thing
+    if (e.target.closest("button, a")) return;
+    const item = e.target.closest("[data-check]");
+    if (!item) return;
+    done.has(item.dataset.check) ? done.delete(item.dataset.check) : done.add(item.dataset.check);
+    save();
+    show();
+  });
+
+  reset?.addEventListener("click", () => {
+    done.clear();
+    save();
+    show();
+  });
+
+  show();
 }
 
 // ── Print Recipe Card ──
@@ -357,8 +441,11 @@ function initThemeToggle() {
 // ── Initialize ──
 function init() {
   initSidebarToggle();
+  initGridFilters();
   initSearch();
   initScaling();
+  initCookMode();
+  initTimers();
   initPrintCard();
   initShoppingList();
   initWakeLock();

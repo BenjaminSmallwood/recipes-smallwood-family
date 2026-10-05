@@ -30,4 +30,11 @@ const sortedRecipes = recipes.sort((a, b) => a.data.title.localeCompare(b.data.t
   </main>
 
   <ShoppingList />
+
+  <!-- Running step timers (scripts/timers.js); kept across navigations so they keep counting -->
+  <div
+    id="timer-tray"
+    class="print:hidden fixed bottom-20 left-4 z-40 flex w-56 flex-col gap-2 md:bottom-4 md:left-[316px]"
+    transition:persist
+  ></div>
 </BaseLayout>
